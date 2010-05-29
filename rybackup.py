@@ -34,14 +34,14 @@ from os import listdir, makedirs
 bak = {
     "dst" : "/mnt/nfs/backup",
     "src" : [ "/etc/", "/root/", "/home/user/", "/mnt/storage/Documents/" ],
-    "efs" : False,           # eCryptfs support
+    "efs" : False,             # eCryptfs support
 }
 
 # Remote backup server, or removable storage
 rmt = {
-    "fst" : "nfs",           # file-system type
-    "opt" : "async,vers=3",  # mount options
-    "dev" : "192.168.0.10",  # device node or NFS server
+    "fst" : "nfs",             # file-system type
+    "opt" : "-o async,vers=3", # mount options, if any
+    "dev" : "192.168.0.10",    # device node or NFS host
     "dst" : "/mnt/backup/clientname" # remote NFS export
 }
 
@@ -138,9 +138,9 @@ def mount(action):
             rmt['dev'] = "%s:%s" % (rmt['dev'], rmt['dst'])
 
         # Attempt to mount the destination
-        if call("%s -t %s -o %s %s %s"
-                     % (bin[action], rmt['fst'], rmt['opt'],
-                        rmt['dev'], bak['dst']), shell=True) != 0:
+        if call("%s -t %s %s %s %s"
+                % (bin[action], rmt['fst'], rmt['opt'],
+                   rmt['dev'], bak['dst']), shell=True) != 0:
             raise SystemExit("Error: could not mount destination")
     elif action == "umount":
         # Unmount the snapshot mountpoint
