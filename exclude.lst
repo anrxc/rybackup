@@ -1,0 +1,12 @@
+# exclude.lst example
+.adobe/
+/.fvwm/session-errors.txt
+.mozilla/**/Cache
+#.mozilla/**/ScrapBook
+/.xchat2/xchatlogs
+# include dir but not contents
+adir/asubdir/*
+somedir
+somefile
+# full path example
+- /home/user/.mplayer/Skin
