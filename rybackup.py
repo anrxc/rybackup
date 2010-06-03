@@ -142,7 +142,7 @@ def mount(action):
                                     rmt['dev'], bak['dst']), shell=True) != 0:
             raise SystemExit("Error: could not mount destination")
     elif action == "umount":
-        # Unmount the snapshot mountpoint
+        # Unmount the snapshot mountpoint (should never be writeable)
         if call("%s %s" % (bin[action], bak['dst']), shell=True) != 0:
             raise SystemExit("Error: could not unmount destination")
 
