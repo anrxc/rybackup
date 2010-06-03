@@ -60,7 +60,7 @@ def restore(source, destination):
 
 # Backup restore procedure
 def main():
-    usage = "Usage: %s {file|directory}" % path.split(argv[0])[1]
+    usage = "Usage: %s {path}" % path.split(argv[0])[1]
 
     if getuid() != 0:
         raise SystemExit("Error: super user privileges required")
