@@ -39,7 +39,7 @@ bak = {
 
 # Remote backup server, or removable storage
 rmt = {
-    "fst" : "nfs",             # file-system type
+    "fst" : "-t nfs",          # file-system type
     "opt" : "-o async,vers=3", # mount options, if any
     "dev" : "192.168.0.10",    # device node or NFS host
     "dst" : "/mnt/backup/clientname" # remote NFS export
@@ -134,13 +134,12 @@ def mount(action):
 
     if action == "mount":
         # Include the export for NFS
-        if rmt['fst'] == "nfs":
+        if rmt['fst'] == "-t nfs":
             rmt['dev'] = "%s:%s" % (rmt['dev'], rmt['dst'])
 
         # Attempt to mount the destination
-        if call("%s -t %s %s %s %s"
-                % (bin[action], rmt['fst'], rmt['opt'],
-                   rmt['dev'], bak['dst']), shell=True) != 0:
+        if call("%s %s %s %s %s" % (bin[action], rmt['fst'], rmt['opt'],
+                                    rmt['dev'], bak['dst']), shell=True) != 0:
             raise SystemExit("Error: could not mount destination")
     elif action == "umount":
         # Unmount the snapshot mountpoint
