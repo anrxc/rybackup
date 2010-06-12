@@ -126,13 +126,13 @@ def sync(arg):
 
 # Managing mount points
 def mount(action):
-    if bak['efs']:
-        # Exit with EAGAIN if eCryptfs is mounted
-        if call("%s -qs ecryptfs %s"
-                % (bin['grep'], files['mounts']), shell=True) == 0:
-            raise SystemExit(11)
-
     if action == "mount":
+        if bak['efs']:
+            # Exit with EAGAIN if eCryptfs is mounted
+            if call("%s -qs ecryptfs %s"
+                    % (bin['grep'], files['mounts']), shell=True) == 0:
+                raise SystemExit(11)
+
         # Include the export for NFS
         if rmt['fst'] == "-t nfs":
             rmt['dev'] = "%s:%s" % (rmt['dev'], rmt['dst'])
