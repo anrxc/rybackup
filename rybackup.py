@@ -12,12 +12,12 @@
 # crontab
 #   0 */4 * * * ~/.backup/rybackup.py hourly  # every 4 hours
 #   0 18 * * *  ~/.backup/rybackup.py daily   # once a day at 18h
-#   58 3 * * 0  ~/.backup/rybackup.py weekly  # every sunday at 3:58
-#   53 3 1 * *  ~/.backup/rybackup.py monthly # first day of every month
+#   58 4 * * 0  ~/.backup/rybackup.py weekly  # every sunday at 4:58h
+#   58 5 1 * *  ~/.backup/rybackup.py monthly # first day of every month
 #
-# crontab eCryptfs (i.e. less frequent)
-#   @daily  ID=bak-daily  ~/.backup/rybackup.py hourly # job runs first chance,
-#   @weekly ID=bak-weekly ~/.backup/rybackup.py daily  # and retries on EAGAIN
+# crontab eCryptfs --runs at first opportunity, retries on EAGAIN
+#   @daily  ID=backup-daily  ~/.backup/rybackup.py hourly
+#   @weekly ID=backup-weekly ~/.backup/rybackup.py daily
 
 
 from sys import argv
