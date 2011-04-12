@@ -2,7 +2,7 @@
 
 # ryrestore -- restore script for rybackup, rsync based backup script
 #              with rotating backup-snapshots
-# Copyright (C) 2010 Adrian C. <anrxc sysphere.org>
+# Copyright (C) 2011 Adrian C. <anrxc sysphere.org>
 
 # This program is free software; you can redistribute it and/or modify
 # it under the terms of the GNU General Public License as published by
