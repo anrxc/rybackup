@@ -72,8 +72,10 @@ def main():
 
     for s in servers.keys():
         for ival in servers[s].keys():
-            mtime = getmtime("%s/%s/%s.1" % (backups, s, ival))
-
+            try:
+                mtime = getmtime("%s/%s/%s.1" % (backups, s, ival))
+            except OSError:
+                continue
             if timecomp(int(mtime), servers[s][ival]) == True:
                 alarms.append("%s %s.1\t last modified on: %s (UTC)" % (
                               s, ival, datetime.fromtimestamp(int(mtime))))
