@@ -64,7 +64,7 @@ bin = {
     "cp"     : "/bin/cp",
     "mount"  : "/bin/mount",
     "umount" : "/bin/umount",
-    "touch"  : "/bin/touch",
+    "touch"  : "/usr/bin/touch",
     "grep"   : "/usr/bin/grep",
     "rsync"  : "/usr/bin/rsync",
 }
