@@ -15,6 +15,7 @@ from string  import join
 from smtplib import SMTP
 from socket  import getfqdn
 from os.path import getmtime
+from email.Utils import formatdate
 from datetime import timedelta, datetime
 
 
@@ -45,6 +46,7 @@ relay = "mail.example.com"
 # Sending out alerts
 def mail(FROM, TO, SUBJECT, BODY):
     MSG = join((
+        "Date: %s" % formatdate(localtime=True),
         "From: %s" % FROM,
         "To: %s" % TO,
         "Subject: %s" % SUBJECT,
