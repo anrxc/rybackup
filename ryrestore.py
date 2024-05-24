@@ -1,4 +1,4 @@
-#!/usr/bin/env python
+#!/usr/bin/env python3
 
 # ryrestore -- restore script for rybackup, rsync based backup script
 #              with rotating backup-snapshots
@@ -30,10 +30,10 @@ def select(source):
     # Present the selection to the user, with numbered IDs
     for index, directory in enumerate(snapshots):
         mtime = datetime.fromtimestamp(path.getmtime(path.join(source, snapshots[index])))
-        print "%s: %s [%s]" % (index, directory, mtime)
+        print("%s: %s [%s]" % (index, directory, mtime))
 
     # Get ID of the backup snapshot from which to restore
-    return snapshots[int(raw_input("\nSnapshot: "))]
+    return snapshots[int(input("\nSnapshot: "))]
 
 
 # Rsync backup restoration
@@ -41,10 +41,10 @@ def restore(source, destination):
     try:
         bsnap = select(source)
     except KeyboardInterrupt:
-        print "\nError: user initiated exit"
+        print("\nError: user initiated exit")
         return
-    except Exception, error:
-        print "Error: incorrect snapshot ID or backup source\nDebug:", error
+    except Exception as error:
+        print("Error: incorrect snapshot ID or backup source\nDebug:", error)
         return
 
     rsyncopt = (     # Mirroring options
