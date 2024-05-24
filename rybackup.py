@@ -1,4 +1,4 @@
-#!/usr/bin/env python
+#!/usr/bin/env python3
 
 # rybackup -- rsync based backup script with rotating backup-snapshots,
 #             based on the idea and implementation found on mikerubel.org
@@ -32,9 +32,10 @@ from os import listdir, makedirs
 #
 # Local backup mount point and sources to backup
 bak = {
-    "dst" : "/mnt/nfs/backup",
-    "src" : [ "/etc/", "/root/", "/home/user/", "/mnt/storage/Documents/" ],
-    "efs" : False,             # eCryptfs support
+    "dst"  : "/mnt/nfs/backup",
+    "src"  : [ "/etc/", "/root/", "/home/user/", "/mnt/storage/Documents/" ],
+    "efs"  : False,              # eCryptfs support
+    "gofs" : False,              # gocryptfs support
 }
 
 # Remote backup server, or removable storage
@@ -61,9 +62,9 @@ files = {
 
 # System commands used by this program
 bin = {
-    "cp"     : "/bin/cp",
-    "mount"  : "/bin/mount",
-    "umount" : "/bin/umount",
+    "cp"     : "/usr/bin/cp",
+    "mount"  : "/usr/bin/mount",
+    "umount" : "/usr/bin/umount",
     "touch"  : "/usr/bin/touch",
     "grep"   : "/usr/bin/grep",
     "rsync"  : "/usr/bin/rsync",
@@ -87,7 +88,7 @@ def rotate(arg):
         rmtree("%s/%s.%s" % (bak['dst'], arg, count[arg]))
 
     # Shift the middle snapshot(s) back by one
-    for i in reversed(range(2, count[arg]+1)):
+    for i in reversed(list(range(2, count[arg]+1))):
         if i-1 == 1 and arg == "hourly": break
 
         if path.isdir("%s/%s.%s" % (bak['dst'], arg, i-1)):
@@ -127,9 +128,21 @@ def sync(arg):
 # Managing mount points
 def mount(action, arg=""):
     if action == "mount":
+        # Exit with EAGAIN if eCryptfs is mounted
+        # - in 15 years not once has eCryptfs corrupted a file
+        #   while taking a snapshot with a mounted directory, so
+        #   this has shown to be unnecessary (but there is also
+        #   always a chance your excludes are incorrect and they
+        #   leak a copy of plaintext data, umounting is playing it
+        #   safe)
         if bak['efs'] and arg == "hourly":
-            # Exit with EAGAIN if eCryptfs is mounted
             if call("%s -qs ecryptfs %s"
+                    % (bin['grep'], files['mounts']), shell=True) == 0:
+                raise SystemExit(11)
+
+        if bak['gofs'] and arg == "hourly":
+            # Exit with EAGAIN if gocryptfs is mounted
+            if call("%s -qs gocryptfs %s"
                     % (bin['grep'], files['mounts']), shell=True) == 0:
                 raise SystemExit(11)
 
