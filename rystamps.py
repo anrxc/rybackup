@@ -1,4 +1,4 @@
-#!/usr/bin/env python
+#!/usr/bin/env python3
 
 # rystamps -- monitor script for rybackup, that notifies the systems
 #             administrator in case of anomalies, that is if (UTC)
@@ -11,11 +11,13 @@
 # (at your option) any later version.
 
 
-from string  import join
+## python2
+#from string  import join
+#
 from smtplib import SMTP
 from socket  import getfqdn
 from os.path import getmtime
-from email.Utils import formatdate
+from email.utils import formatdate as formatdaterfc2822
 from datetime import timedelta, datetime
 
 
@@ -45,13 +47,15 @@ relay = "mail.example.com"
 #
 # Sending out alerts
 def mail(FROM, TO, SUBJECT, BODY):
-    MSG = join((
-        "Date: %s" % formatdate(localtime=True),
-        "From: %s" % FROM,
-        "To: %s" % TO,
-        "Subject: %s" % SUBJECT,
-        "",
-        BODY), "\r\n")
+    ## python2
+    #MSG = join((
+    #    "Date: %s" % formatdate(localtime=True),
+    #    "From: %s" % FROM,
+    #    "To: %s" % TO,
+    #    "Subject: %s" % SUBJECT,
+    #    "",
+    #    BODY), "\r\n")
+    MSG = "From: %s\nTo: %s\nDate: %s\nSubject: %s\n\n%s\r\n" % (FROM, TO, formatdaterfc2822(localtime=True), SUBJECT, BODY)
     try:
         server = SMTP(relay)
         server.sendmail(FROM, TO, MSG)
@@ -72,15 +76,15 @@ def timecomp(stamp, warn):
 def main():
     alarms = []
 
-    for s in servers.keys():
-        for ival in servers[s].keys():
+    for s in list(servers.keys()):
+        for ival in list(servers[s].keys()):
             try:
                 mtime = getmtime("%s/%s/%s.1" % (backups, s, ival))
             except OSError:
                 continue
             if timecomp(int(mtime), servers[s][ival]) == True:
                 tab = "\t" if len("%s %s.1" % (s, ival)) > 15 else "\t\t"
-                alarms.append("%s %s.1%s last modified on: %s (UTC)" % (
+                alarms.append("%s %s.1%slast modified on: %s (UTC)" % (
                               s, ival, tab, datetime.fromtimestamp(int(mtime))))
 
     if alarms:
