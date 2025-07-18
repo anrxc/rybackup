@@ -3,7 +3,7 @@
 # rystamps -- monitor script for rybackup, that notifies the systems
 #             administrator in case of anomalies, that is if (UTC)
 #             timestamps of backups are outdated by NN(h)
-# Copyright (C) 2011 Adrian C. <anrxc sysphere.org>
+# Copyright (C) 2011-2026 Adrian C. <anrxc sysphere.org>
 
 # This program is free software; you can redistribute it and/or modify
 # it under the terms of the GNU General Public License as published by
@@ -14,11 +14,16 @@
 ## python2
 #from string  import join
 #
+from sys import argv
 from smtplib import SMTP
 from socket  import getfqdn
 from os.path import getmtime
+from os.path import split as pathsplit
+from datetime import UTC
+#from datetime import timezone
+from datetime import datetime
+from datetime import timedelta
 from email.utils import formatdate as formatdaterfc2822
-from datetime import timedelta, datetime
 
 
 # Configuration
@@ -37,10 +42,12 @@ servers = {
 }
 
 # Alerts mailing settings
-host  = getfqdn()
-user  = "root@%s" % host
-dest  = "sysadmin@example.org"
-relay = "mail.example.com"
+host   = getfqdn()
+#domn  = "foo.dyndns.bar"
+user   = "backups@%s" % host
+dest   = "sysadmin@example.org"
+relay  = "mail.example.com"
+#relay = "localhost"
 
 
 # Functions
@@ -66,14 +73,19 @@ def mail(FROM, TO, SUBJECT, BODY):
 
 # Timestamps comparison
 def timecomp(stamp, warn):
-    timen = datetime.utcnow()
-    timeb = datetime.fromtimestamp(stamp)
+    # python <3.12
+    #timen = datetime.now(timezone.utc)
+    #timeb = datetime.fromtimestamp(stamp, tz=timezone.utc)
+    # python >3.12
+    timen = datetime.now(UTC)
+    timeb = datetime.fromtimestamp(stamp, UTC)
     if (timen - timeb) > timedelta(hours = warn):
         return True
 
 
 # Performing checks and parsing the output
 def main():
+    usage  = "Usage: %s [-m|--mail]" % pathsplit(argv[0])[1]
     alarms = []
 
     for s in list(servers.keys()):
@@ -85,11 +97,19 @@ def main():
             if timecomp(int(mtime), servers[s][ival]) == True:
                 tab = "\t" if len("%s %s.1" % (s, ival)) > 15 else "\t\t"
                 alarms.append("%s %s.1%slast modified on: %s (UTC)" % (
-                              s, ival, tab, datetime.fromtimestamp(int(mtime))))
+                              s, ival, tab, datetime.fromtimestamp(int(mtime), UTC)))
 
     if alarms:
         body = "Outdated backups detected:\n\n%s" % "\n".join(alarms)
-        mail(user, dest, host+": backups timestamp status report", body)
+        try:
+            if argv[1] in ['-m', '--mail']:
+                #mail(user, dest, host+": backups timestamp status report", body)
+                mail(user, dest, "cron: "+host+" backups timestamp status report", body)
+                print(body)
+            else:
+                raise SystemExit(usage)
+        except IndexError:
+            print(body)
 
 if __name__ == "__main__":
     main()
