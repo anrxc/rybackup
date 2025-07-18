@@ -2,7 +2,7 @@
 
 # ryrestore -- restore script for rybackup, rsync based backup script
 #              with rotating backup-snapshots
-# Copyright (C) 2011 Adrian C. <anrxc sysphere.org>
+# Copyright (C) 2011-2026 Adrian C. <anrxc sysphere.org>
 
 # This program is free software; you can redistribute it and/or modify
 # it under the terms of the GNU General Public License as published by
@@ -16,9 +16,11 @@
 
 from sys import argv
 from subprocess import call
+from subprocess import DEVNULL
+from subprocess import STDOUT
 from datetime import datetime
 from os import getuid, path, listdir
-from rybackup import bak, bin, mount
+from rybackup import bak, rmt, bin, files, mount
 
 
 # Functions
@@ -66,9 +68,13 @@ def main():
         raise SystemExit("Error: super user privileges required")
     try:
         if argv[1] != None:
-            mount("mount")
-            restore(bak['dst'], argv[1])
-            mount("umount")
+            try:
+                mount("mount")
+                restore(bak['dst'], argv[1])
+                mount("umount")
+            except KeyboardInterrupt:
+                mount("umount")
+                raise SystemExit("Error: user abort, exiting")
     except IndexError:
         raise SystemExit(usage)
 
