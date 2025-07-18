@@ -2,7 +2,7 @@
 
 # rybackup -- rsync based backup script with rotating backup-snapshots,
 #             based on the idea and implementation found on mikerubel.org
-# Copyright (C) 2011 Adrian C. <anrxc sysphere.org>
+# Copyright (C) 2011-2026 Adrian C. <anrxc sysphere.org>
 
 # This program is free software; you can redistribute it and/or modify
 # it under the terms of the GNU General Public License as published by
@@ -12,17 +12,19 @@
 # crontab
 #   0 */4 * * * ~/.backup/rybackup.py hourly  # every 4 hours
 #   0 18 * * *  ~/.backup/rybackup.py daily   # once a day at 18h
-#   58 4 * * 0  ~/.backup/rybackup.py weekly  # every sunday at 4:58h
-#   58 5 1 * *  ~/.backup/rybackup.py monthly # first day of every month
+#   58 3 * * 0  ~/.backup/rybackup.py weekly  # every sunday at 3:58
+#   40 3 1 * *  ~/.backup/rybackup.py monthly # first day of every month
 #
-# crontab eCryptfs --runs at first opportunity, retries on EAGAIN
-#   @daily  ID=backup-daily  ~/.backup/rybackup.py hourly
-#   @weekly ID=backup-weekly ~/.backup/rybackup.py daily
+# crontab eCryptfs (i.e. less frequent)
+#   @daily  ID=backup-daily  ~/.backup/rybackup.py hourly # job runs first chance,
+#   @weekly ID=backup-weekly ~/.backup/rybackup.py daily  # and retries on EAGAIN
 
 
 from sys import argv
 from shutil import rmtree
 from subprocess import call
+from subprocess import DEVNULL
+from subprocess import STDOUT
 from os import getuid
 from os import path, rename
 from os import listdir, makedirs
@@ -33,7 +35,7 @@ from os import listdir, makedirs
 # Local backup mount point and sources to backup
 bak = {
     "dst"  : "/mnt/nfs/backup",
-    "src"  : [ "/etc/", "/root/", "/home/user/", "/mnt/storage/Documents/" ],
+    "src"  : [ "/etc/", "/root/", "/home/user/", "/mnt/storage/Documents/", "/var/spool/cron/", "/var/log/" ],
     "efs"  : False,              # eCryptfs support
     "gofs" : False,              # gocryptfs support
 }
@@ -62,12 +64,13 @@ files = {
 
 # System commands used by this program
 bin = {
-    "cp"     : "/usr/bin/cp",
-    "mount"  : "/usr/bin/mount",
-    "umount" : "/usr/bin/umount",
-    "touch"  : "/usr/bin/touch",
-    "grep"   : "/usr/bin/grep",
-    "rsync"  : "/usr/bin/rsync",
+    "cp"      : "/usr/bin/cp",
+    "mount"   : "/usr/bin/mount",
+    "umount"  : "/usr/bin/umount",
+    "findmnt" : "/usr/bin/findmnt",
+    "touch"   : "/usr/bin/touch",
+    "grep"    : "/usr/bin/grep",
+    "rsync"   : "/usr/bin/rsync",
 }
 
 
@@ -150,6 +153,13 @@ def mount(action, arg=""):
         if rmt['fst'] == "-t nfs":
             rmt['dev'] = "%s:%s" % (rmt['dev'], rmt['dst'])
 
+        # Exit with EAGAIN if destination is already mounted,
+        # e.g. another backup is already in progress
+        if call("%s --pairs --source %s --target %s"
+                % (bin['findmnt'], rmt['dev'], bak['dst']), shell=True,
+                stdout=DEVNULL, stderr=STDOUT) == 0:
+            raise SystemExit(11)
+
         # Attempt to mount the destination
         if call("%s %s %s %s %s" % (bin[action], rmt['fst'], rmt['opt'],
                                     rmt['dev'], bak['dst']), shell=True) != 0:
@@ -169,11 +179,18 @@ def main():
         raise SystemExit("Error: super user privileges required")
     try:
         if argv[1] in count:
-            mount("mount", argv[1])
-            rotate(argv[1])
-            if argv[1] == "hourly":
-                sync(argv[1])
-            mount("umount")
+            try:
+                mount("mount", argv[1])
+                rotate(argv[1])
+                if argv[1] == "hourly":
+                    # Add extensions here, e.g. dump output of `dpkg -l` to a file before sync()
+                    #extension()
+                    sync(argv[1])
+                mount("umount")
+            except KeyboardInterrupt:
+                raise SystemExit("Error: user abort, if rotate() was interrupted cleanup the mess in: %s" % bak['dst'])
+                #mount("umount")
+                #raise SystemExit("Error: user abort, exiting")
         else:
             raise SystemExit(usage)
     except IndexError:
